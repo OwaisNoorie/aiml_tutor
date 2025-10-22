@@ -1,0 +1,39 @@
+version: "3.9"
+services:
+  db:
+    image: ankane/pgvector
+    container_name: aiml_pg
+    environment:
+      POSTGRES_DB: aiml_tutor
+      POSTGRES_USER: aiml_user
+      POSTGRES_PASSWORD: aiml_pass
+    ports: ["5432:5432"]
+    volumes:
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+
+  grader:
+    build: ./services/grader
+    container_name: aiml_grader
+    ports: ["8001:8001"]
+    command: uvicorn app:app --host 0.0.0.0 --port 8001 --reload
+    volumes:
+      - ./services/grader:/app
+
+  rag:
+    build: ./services/rag
+    container_name: aiml_rag
+    ports: ["8002:8002"]
+    command: uvicorn main:app --host 0.0.0.0 --port 8002 --reload
+    volumes:
+      - ./services/rag:/app
+
+  web:
+    build: ./apps/web
+    container_name: aiml_web
+    ports: ["3000:3000"]
+    environment:
+      RAG_URL: http://rag:8002
+      GRADER_URL: http://grader:8001
+    volumes:
+      - ./apps/web:/app
+    command: npm run dev
